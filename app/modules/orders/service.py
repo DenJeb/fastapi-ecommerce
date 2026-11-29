@@ -104,3 +104,37 @@ class OrderService:
         )
         await self.session.commit()
         return order
+
+    async def fulfill_order(
+        self,
+        order_id: int,
+        actor_user_id: int | None = None,
+    ) -> order_models.Order:
+        order = await self.repository.get_by_id_for_update(order_id)
+        if order is None:
+            raise app.core.exceptions.ResourceNotFoundException(
+                "订单不存在。"
+            )
+
+        # 重复发货按幂等成功处理
+        if order.status == order_models.OrderStatus.FULFILLED:
+            return order
+
+        if order.status != order_models.OrderStatus.PAID:
+            raise app.core.exceptions.ConflictException(
+                message="只有已支付订单可以发货",
+                code="ORDER_NOT_FULFILLABLE",
+            )
+
+        from_status = order.status
+        order.status = order_models.OrderStatus.FULFILLED
+        order.events.append(
+            order_models.OrderEvent(
+                from_status=from_status,
+                to_status=order_models.OrderStatus.FULFILLED,
+                actor_user_id=actor_user_id,
+                reason="订单已发货",
+            )
+        )
+        await self.session.commit()
+        return order

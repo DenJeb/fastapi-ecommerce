@@ -113,3 +113,21 @@ async def get_order_as_admin(
 ) -> order_models.Order:
     service = app.modules.orders.service.OrderService(db_session)
     return await service.get_admin_order(order_id)
+
+
+@router.post(
+    "/admin/orders/{order_id}/fulfill",
+    response_model=order_schemas.OrderDetailResponse,
+    tags=["管理端订单"],
+)
+async def fulfill_order(
+    order_id: int,
+    current_user: auth_models.User = fastapi.Depends(
+        app.modules.auth.dependencies.require_admin
+    ),
+    db_session: sqlalchemy.ext.asyncio.AsyncSession = fastapi.Depends(
+        app.db.dependencies.get_db_session
+    ),
+) -> order_models.Order:
+    service = app.modules.orders.service.OrderService(db_session)
+    return await service.fulfill_order(order_id, current_user.id)
