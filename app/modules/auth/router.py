@@ -7,7 +7,7 @@ import app.modules.auth.models as auth_models
 import app.modules.auth.schemas as auth_schemas
 import app.modules.auth.service
 
-router = fastapi.APIRouter(prefix="/auth", tags=["Auth"])
+router = fastapi.APIRouter(prefix="/auth", tags=["认证"])
 
 
 @router.post(

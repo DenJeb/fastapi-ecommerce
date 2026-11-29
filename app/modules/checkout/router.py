@@ -9,7 +9,7 @@ import app.modules.checkout.service
 import app.modules.orders.models as order_models
 import app.modules.orders.schemas as order_schemas
 
-router = fastapi.APIRouter(prefix="/checkout", tags=["Checkout"])
+router = fastapi.APIRouter(prefix="/checkout", tags=["结算"])
 
 
 @router.post(

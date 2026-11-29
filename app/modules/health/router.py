@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 router = fastapi.APIRouter()
 
 
-@router.get("/health", tags=["Health"])
+@router.get("/health", tags=["健康检查"])
 async def health_check(
     db_session: sqlalchemy.ext.asyncio.AsyncSession = fastapi.Depends(
         app.db.dependencies.get_db_session
@@ -25,7 +25,7 @@ async def health_check(
         logger.exception("Health check database probe failed")
         raise fastapi.HTTPException(
             status_code=503,
-            detail="Database is unavailable.",
+            detail="数据库不可用。",
         )
 
     return {

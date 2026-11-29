@@ -21,7 +21,7 @@ class UserService:
         user = await self.repository.get_by_id(user_id)
         if user is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "User does not exist."
+                "用户不存在。"
             )
 
         if payload.email is not None:
@@ -30,7 +30,7 @@ class UserService:
                 existing = await self.repository.get_by_email(email)
                 if existing is not None and existing.id != user.id:
                     raise app.core.exceptions.ConflictException(
-                        message="Email is already registered.",
+                        message="邮箱已被注册。",
                         code="EMAIL_ALREADY_EXISTS",
                     )
                 user.email = email
@@ -41,7 +41,7 @@ class UserService:
                 existing = await self.repository.get_by_username(username)
                 if existing is not None and existing.id != user.id:
                     raise app.core.exceptions.ConflictException(
-                        message="Username is already taken.",
+                        message="用户名已被占用。",
                         code="USERNAME_ALREADY_EXISTS",
                     )
                 user.username = username
@@ -51,7 +51,7 @@ class UserService:
         except sqlalchemy.exc.IntegrityError as exc:
             await self.session.rollback()
             raise app.core.exceptions.ConflictException(
-                message="Email or username is already registered.",
+                message="邮箱或用户名已被注册。",
                 code="USER_ALREADY_EXISTS",
             ) from exc
 

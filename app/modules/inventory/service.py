@@ -23,7 +23,7 @@ class InventoryService:
         inventory = await self.repository.get_by_variant_id(variant_id)
         if inventory is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Inventory does not exist."
+                "库存记录不存在。"
             )
         return inventory
 
@@ -36,12 +36,12 @@ class InventoryService:
     ) -> inventory_models.Inventory:
         if quantity_delta == 0:
             raise app.core.exceptions.BadRequestException(
-                "Adjustment quantity cannot be zero.",
+                "库存调整数量不能为 0。",
                 code="INVALID_ADJUSTMENT",
             )
         if not reason.strip():
             raise app.core.exceptions.BadRequestException(
-                "Adjustment reason is required.",
+                "必须填写库存调整原因。",
                 code="INVALID_ADJUSTMENT_REASON"
             )
 
@@ -50,12 +50,12 @@ class InventoryService:
 
         if new_on_hand < 0:
             raise app.core.exceptions.ConflictException(
-                message="On-hand quantity cannot be negative.",
+                message="实物库存不能为负数。",
                 code="INVENTORY_NEGATIVE",
             )
         if new_on_hand < inventory.reserved:
             raise app.core.exceptions.ConflictException(
-                message="On-hand quantity cannot be lower than reserved.",
+                message="实物库存不能低于已预留数量。",
                 code="INVENTORY_BELOW_RESERVED",
             )
 
@@ -87,7 +87,7 @@ class InventoryService:
             or inventory.on_hand - inventory.reserved < quantity
         ):
             raise app.core.exceptions.ConflictException(
-                message="Insufficient stock.",
+                message="库存不足。",
                 code="INSUFFICIENT_STOCK",
             )
 
@@ -97,7 +97,7 @@ class InventoryService:
             inventory_models.MovementType.RESERVE,
             quantity,
             order_id=order_id,
-            reason="Order reservation",
+            reason="订单预留库存",
         )
 
         if commit:
@@ -119,7 +119,7 @@ class InventoryService:
 
         if inventory is None or inventory.reserved < quantity:
             raise app.core.exceptions.ConflictException(
-                message="Cannot release more than reserved.",
+                message="释放数量不能超过已预留数量。",
                 code="INVALID_RELEASE",
             )
 
@@ -129,7 +129,7 @@ class InventoryService:
             inventory_models.MovementType.RELEASE,
             -quantity,
             order_id=order_id,
-            reason="Order reservation released",
+            reason="释放订单预留库存",
         )
 
         if commit:
@@ -155,7 +155,7 @@ class InventoryService:
             or inventory.on_hand < quantity
         ):
             raise app.core.exceptions.ConflictException(
-                message="Cannot confirm sale for the requested quantity.",
+                message="无法确认该数量的销售扣减。",
                 code="INVALID_SALE",
             )
 
@@ -166,7 +166,7 @@ class InventoryService:
             inventory_models.MovementType.SALE,
             -quantity,
             order_id=order_id,
-            reason="Payment confirmed",
+            reason="支付成功确认库存",
         )
 
         if commit:
@@ -185,7 +185,7 @@ class InventoryService:
         )
         if variant is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Variant does not exist."
+                "SKU 不存在。"
             )
 
         inventory = inventory_models.Inventory(
@@ -232,7 +232,7 @@ class InventoryService:
     def _validate_quantity(quantity: int) -> None:
         if quantity <= 0:
             raise app.core.exceptions.BadRequestException(
-                "Quantity must be positive.",
+                "数量必须为正整数。",
                 code="INVALID_QUANTITY",
             )
 

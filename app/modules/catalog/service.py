@@ -22,7 +22,7 @@ class CategoryService:
 
         if await self.repository.get_by_slug(slug) is not None:
             raise app.core.exceptions.ConflictException(
-                message="Category slug already exists.",
+                message="分类 slug 已存在。",
                 code="CATEGORY_SLUG_EXISTS",
             )
 
@@ -30,7 +30,7 @@ class CategoryService:
             parent = await self.repository.get_by_id(payload.parent_id)
             if parent is None:
                 raise app.core.exceptions.ResourceNotFoundException(
-                    "Parent category does not exist."
+                    "父分类不存在。"
                 )
 
         category = catalog_models.Category(
@@ -46,7 +46,7 @@ class CategoryService:
         except sqlalchemy.exc.IntegrityError as exc:
             await self.session.rollback()
             raise app.core.exceptions.ConflictException(
-                message="Category slug already exists.",
+                message="分类 slug 已存在。",
                 code="CATEGORY_SLUG_EXISTS"
             ) from exc
 
@@ -60,7 +60,7 @@ class CategoryService:
         category = await self.repository.get_by_id(category_id)
         if category is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Category does not exist."
+                "分类不存在。"
             )
 
         if payload.name is not None:
@@ -72,7 +72,7 @@ class CategoryService:
                 existing = await self.repository.get_by_slug(slug)
                 if existing is not None and existing.id != category.id:
                     raise app.core.exceptions.ConflictException(
-                        message="Category slug already exists.",
+                        message="分类 slug 已存在。",
                         code="CATEGORY_SLUG_EXISTS",
                     )
                 category.slug = slug
@@ -83,11 +83,11 @@ class CategoryService:
                 parent = await self.repository.get_by_id(parent_id)
                 if parent is None:
                     raise app.core.exceptions.ResourceNotFoundException(
-                        "Parent category does not exist."
+                        "父分类不存在。"
                     )
                 if await self._would_create_cycle(category.id, parent_id):
                     raise app.core.exceptions.ConflictException(
-                        message="Category hierarchy would form a cycle.",
+                        message="分类层级会形成循环。",
                         code="CATEGORY_CYCLE",
                     )
             category.parent_id = parent_id
@@ -100,7 +100,7 @@ class CategoryService:
         except sqlalchemy.exc.IntegrityError as exc:
             await self.session.rollback()
             raise app.core.exceptions.ConflictException(
-                message="Category slug already exists.",
+                message="分类 slug 已存在。",
                 code="CATEGORY_SLUG_EXISTS",
             ) from exc
 
@@ -141,7 +141,7 @@ class ProductService:
         product = await self.repository.get_public_by_id(product_id)
         if product is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Product does not exist."
+                "商品不存在。"
             )
         return product
 
@@ -150,13 +150,13 @@ class ProductService:
     ) -> catalog_models.Product:
         if (await self.category_repository.get_by_id(payload.category_id) is None):
             raise app.core.exceptions.ResourceNotFoundException(
-                "Category does not exist."
+                "分类不存在。"
             )
 
         slug = payload.slug.strip().lower()
         if await self.repository.get_by_slug(slug) is not None:
             raise app.core.exceptions.ConflictException(
-                message="Product slug already exists.",
+                message="商品 slug 已存在。",
                 code="PRODUCT_SLUG_EXISTS",
             )
 
@@ -176,7 +176,7 @@ class ProductService:
         except sqlalchemy.exc.IntegrityError as exc:
             await self.session.rollback()
             raise app.core.exceptions.ConflictException(
-                message="Product slug already exists.",
+                message="商品 slug 已存在。",
                 code="PRODUCT_SLUG_EXISTS",
             ) from exc
 
@@ -190,7 +190,7 @@ class ProductService:
         product = await self.repository.get_by_id(product_id)
         if product is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Product does not exist."
+                "商品不存在。"
             )
 
         if payload.category_id is not None:
@@ -201,7 +201,7 @@ class ProductService:
                 is None
             ):
                 raise app.core.exceptions.ResourceNotFoundException(
-                    "Category does not exist."
+                    "分类不存在。"
                 )
             product.category_id = payload.category_id
 
@@ -217,7 +217,7 @@ class ProductService:
                     and existing.id != product.id
                 ):
                     raise app.core.exceptions.ConflictException(
-                        message="Product slug already exists.",
+                        message="商品 slug 已存在。",
                         code="PRODUCT_SLUG_EXISTS",
                     )
                 product.slug = slug
@@ -234,7 +234,7 @@ class ProductService:
         except sqlalchemy.exc.IntegrityError as exc:
             await self.session.rollback()
             raise app.core.exceptions.ConflictException(
-                message="Product slug already exists.",
+                message="商品 slug 已存在。",
                 code="PRODUCT_SLUG_EXISTS",
             ) from exc
 
@@ -248,13 +248,13 @@ class ProductService:
         product = await self.repository.get_by_id(product_id)
         if product is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Product does not exist."
+                "商品不存在。"
             )
 
         sku = payload.sku.strip()
         if await self.repository.get_variant_by_sku(sku) is not None:
             raise app.core.exceptions.ConflictException(
-                message="Variant SKU already exists.",
+                message="SKU 已存在。",
                 code="VARIANT_SKU_EXISTS",
             )
 
@@ -272,7 +272,7 @@ class ProductService:
         except sqlalchemy.exc.IntegrityError as exc:
             await self.session.rollback()
             raise app.core.exceptions.ConflictException(
-                message="Variant SKU already exists.",
+                message="SKU 已存在。",
                 code="VARIANT_SKU_EXISTS",
             ) from exc
 
@@ -286,7 +286,7 @@ class ProductService:
         variant = await self.repository.get_variant_by_id(variant_id)
         if variant is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Variant does not exist."
+                "SKU 不存在。"
             )
 
         if payload.sku is not None:
@@ -298,7 +298,7 @@ class ProductService:
                     and existing.id != variant.id
                 ):
                     raise app.core.exceptions.ConflictException(
-                        message="Variant SKU already exists.",
+                        message="SKU 已存在。",
                         code="VARIANT_SKU_EXISTS",
                     )
                 variant.sku = sku
@@ -317,7 +317,7 @@ class ProductService:
         except sqlalchemy.exc.IntegrityError as exc:
             await self.session.rollback()
             raise app.core.exceptions.ConflictException(
-                message="Variant SKU already exists.",
+                message="SKU 已存在。",
                 code="VARIANT_SKU_EXISTS",
             ) from exc
 

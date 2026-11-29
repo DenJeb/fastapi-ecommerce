@@ -16,7 +16,7 @@ def test_root():
 
     assert response.status_code == 200
     assert response.json() == {
-        "message": "Welcome to the Saleor FastAPI Backend!",
+        "message": "欢迎使用 Saleor FastAPI Backend！",
     }
     assert response.headers["X-Request-ID"]
 
@@ -55,7 +55,7 @@ def test_http_exception_handler():
     body = response.json()
     assert body["error"] == {
         "code": "HTTP_ERROR",
-        "message": "Not Found",
+        "message": "资源不存在。",
         "details": None,
         "request_id": response.headers["X-Request-ID"],
     }

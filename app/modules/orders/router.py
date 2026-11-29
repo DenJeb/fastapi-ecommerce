@@ -8,7 +8,7 @@ import app.modules.orders.models as order_models
 import app.modules.orders.schemas as order_schemas
 import app.modules.orders.service
 
-router = fastapi.APIRouter(tags=["Orders"])
+router = fastapi.APIRouter(tags=["订单"])
 
 
 @router.get(
@@ -75,7 +75,7 @@ async def cancel_my_order(
 @router.get(
     "/admin/orders",
     response_model=order_schemas.OrderListResponse,
-    tags=["Admin Orders"],
+    tags=["管理端订单"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
 )
 async def list_all_orders(
@@ -102,7 +102,7 @@ async def list_all_orders(
 @router.get(
     "/admin/orders/{order_id}",
     response_model=order_schemas.OrderDetailResponse,
-    tags=["Admin Orders"],
+    tags=["管理端订单"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
 )
 async def get_order_as_admin(

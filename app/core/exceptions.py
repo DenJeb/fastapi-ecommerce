@@ -21,7 +21,7 @@ class AppException(Exception):
 class ResourceNotFoundException(AppException):
     """异常类，表示请求的资源未找到"""
 
-    def __init__(self, message: str = "The requested resource was not found."):
+    def __init__(self, message: str = "请求的资源不存在。"):
         super().__init__(
             code="RESOURCE_NOT_FOUND",
             message=message,
@@ -34,7 +34,7 @@ class ConflictException(AppException):
 
     def __init__(
         self,
-        message: str = "The requested operation conflicts with existing data.",
+        message: str = "请求的操作与现有数据冲突。",
         code: str = "RESOURCE_CONFLICT",
     ):
         super().__init__(
@@ -49,7 +49,7 @@ class UnauthorizedException(AppException):
 
     def __init__(
         self,
-        message: str = "Authentication is required.",
+        message: str = "需要登录。",
         code: str = "UNAUTHORIZED",
     ):
         super().__init__(
@@ -65,7 +65,7 @@ class ForbiddenException(AppException):
 
     def __init__(
         self,
-        message: str = "Permission denied",
+        message: str = "无权访问。",
         code: str = "FORBIDDEN"
     ):
         super().__init__(
@@ -80,7 +80,7 @@ class BadRequestException(AppException):
 
     def __init__(
         self,
-        message: str = "Bad request.",
+        message: str = "请求不合法。",
         code: str = "BAD_REQUEST"
     ):
         super().__init__(code=code, message=message, status_code=400)

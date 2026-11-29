@@ -40,7 +40,7 @@ class CartService:
         variant = await self.repository.get_available_variant(variant_id)
         if variant is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Variant is not available."
+                "商品 SKU 当前不可售。"
             )
 
         cart = await self.get_or_create(user_id)
@@ -76,7 +76,7 @@ class CartService:
         )
         if item is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Cart item does not exist."
+                "购物车项不存在。"
             )
 
         item.quantity = quantity
@@ -93,7 +93,7 @@ class CartService:
         )
         if item is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Cart item does not exist."
+                "购物车项不存在。"
             )
 
         cart.items.remove(item)
@@ -104,6 +104,6 @@ class CartService:
     def _validate_quantity(quantity: int) -> None:
         if quantity <= 0:
             raise app.core.exceptions.BadRequestException(
-                "Quantity must be positive.",
+                "数量必须为正整数。",
                 code="INVALID_QUANTITY",
             )

@@ -44,7 +44,7 @@ class CheckoutService:
             if available < line.quantity:
                 raise app.core.exceptions.ConflictException(
                     message=(
-                        f"Insufficient stock for variant {line.variant_id}."
+                        f"SKU {line.variant_id} 库存不足。"
                     ),
                     code="INSUFFICIENT_STOCK",
                 )
@@ -113,7 +113,7 @@ class CheckoutService:
                     from_status=None,
                     to_status=order_models.OrderStatus.PENDING_PAYMENT,
                     actor_user_id=user_id,
-                    reason="Order created",
+                    reason="订单已创建",
                 )
             ],
         )
@@ -151,7 +151,7 @@ class CheckoutService:
     async def _load_lines(self, cart: cart_models.Cart) -> list[CheckoutLine]:
         if not cart.items:
             raise app.core.exceptions.BadRequestException(
-                "Cart is empty.",
+                "购物车为空。",
                 code="CART_EMPTY",
             )
 
@@ -176,7 +176,7 @@ class CheckoutService:
                 or not variant.is_active
             ):
                 raise app.core.exceptions.ConflictException(
-                    message=f"Item {variant.sku} is not available.",
+                    message=f"商品 {variant.sku} 当前不可售。",
                     code="ITEM_NOT_AVAILABLE",
                 )
 

@@ -23,7 +23,7 @@ async def get_current_user(
     """从 Bearer token 解析当前用户，所有认证失败统一映射为 401"""
     if credentials is None:
         raise app.core.exceptions.UnauthorizedException(
-            message="Authentication is required.",
+            message="需要登录。",
             code="UNAUTHORIZED",
         )
 
@@ -31,7 +31,7 @@ async def get_current_user(
         payload = app.core.security.decode_access_token(credentials.credentials)
     except app.core.security.InvalidTokenError as exc:
         raise app.core.exceptions.UnauthorizedException(
-            message="Invalid or expired token.",
+            message="登录凭证无效或已过期。",
             code="INVALID_TOKEN",
         ) from exc
 
@@ -39,7 +39,7 @@ async def get_current_user(
         user_id = int(payload["sub"])
     except (KeyError, TypeError, ValueError) as exc:
         raise app.core.exceptions.UnauthorizedException(
-            message="Invalid token subject.",
+            message="登录凭证无效。",
             code="INVALID_TOKEN",
         ) from exc
 
@@ -55,7 +55,7 @@ async def require_admin(
         current_user, app.modules.auth.service.ADMIN_ROLE_NAME
     ):
         raise app.core.exceptions.ForbiddenException(
-            message="Administrator privileges are required.",
+            message="需要管理员权限。",
             code="ADMIN_REQUIRED",
         )
     return current_user

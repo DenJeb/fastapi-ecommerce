@@ -8,7 +8,7 @@ import app.modules.cart.models as cart_models
 import app.modules.cart.schemas as cart_schemas
 import app.modules.cart.service
 
-router = fastapi.APIRouter(prefix="/cart", tags=["Cart"])
+router = fastapi.APIRouter(prefix="/cart", tags=["购物车"])
 
 
 @router.get("", response_model=cart_schemas.CartResponse)

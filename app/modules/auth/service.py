@@ -23,12 +23,12 @@ class AuthService:
 
         if await self.repository.get_by_email(email) is not None:
             raise app.core.exceptions.ConflictException(
-                message="Email is already registered.",
+                message="邮箱已被注册。",
                 code="EMAIL_ALREADY_EXISTS",
             )
         if await self.repository.get_by_username(username) is not None:
             raise app.core.exceptions.ConflictException(
-                message="Username is already taken.",
+                message="用户名已被占用。",
                 code="USERNAME_ALREADY_EXISTS",
             )
 
@@ -51,7 +51,7 @@ class AuthService:
             # 并发注册唯一约束是最后一道防线
             await self.session.rollback()
             raise app.core.exceptions.ConflictException(
-                message="Email or username is already registered.",
+                message="邮箱或用户名已被注册。",
                 code="USER_ALREADY_EXISTS",
             ) from exc
 
@@ -65,13 +65,13 @@ class AuthService:
             password, user.password_hash
         ):
             raise app.core.exceptions.UnauthorizedException(
-                message="Invalid email/username or password.",
+                message="邮箱/用户名或密码错误。",
                 code="INVALID_CREDENTIALS",
             )
 
         if not user.is_active:
             raise app.core.exceptions.ForbiddenException(
-                message="Account is disabled",
+                message="账号已被禁用。",
                 code="ACCOUNT_DISABLED",
             )
 
@@ -89,12 +89,12 @@ class AuthService:
         user = await self.repository.get_by_id(user_id)
         if user is None:
             raise app.core.exceptions.UnauthorizedException(
-                message="User no longer exists.",
+                message="用户不存在。",
                 code="INVALID_TOKEN"
             )
         if not user.is_active:
             raise app.core.exceptions.ForbiddenException(
-                message="Account is disabled.",
+                message="账号已被禁用。",
                 code="ACCOUNT_DISABLED",
             )
         return user

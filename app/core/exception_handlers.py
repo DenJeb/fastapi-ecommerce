@@ -10,6 +10,16 @@ import app.core.exceptions
 
 logger = logging.getLogger(__name__)
 
+# Starlette 默认的英文 HTTP 错误文案，转成中文；自定义 detail 原样返回。
+_HTTP_DEFAULT_MESSAGES = {
+    "Bad Request": "请求不合法。",
+    "Unauthorized": "需要登录。",
+    "Forbidden": "无权访问。",
+    "Not Found": "资源不存在。",
+    "Method Not Allowed": "请求方法不允许。",
+    "Unprocessable Entity": "请求参数校验失败。",
+}
+
 
 def _error_response(
     request: fastapi.Request,
@@ -64,7 +74,9 @@ async def http_exception_handler(
         request=request,
         status_code=exc.status_code,
         code="HTTP_ERROR",
-        message=str(exc.detail),
+        message=_HTTP_DEFAULT_MESSAGES.get(
+            str(exc.detail), str(exc.detail)
+        ),
         headers=exc.headers,
     )
 
@@ -78,7 +90,7 @@ async def validation_exception_handler(
         request=request,
         status_code=422,
         code="VALIDATION_ERROR",
-        message="Request validation failed.",
+        message="请求参数校验失败。",
         details=fastapi.encoders.jsonable_encoder(exc.errors()),
     )
 
@@ -98,7 +110,7 @@ async def unexpected_exception_handler(
         request=request,
         status_code=500,
         code="INTERNAL_SERVER_ERROR",
-        message="An unexpected error occurred.",
+        message="服务器内部错误。",
     )
 
 

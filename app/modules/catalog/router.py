@@ -13,7 +13,7 @@ router = fastapi.APIRouter()
 @router.get(
     "/categories",
     response_model=list[catalog_schemas.CategoryResponse],
-    tags=["Categories"],
+    tags=["分类"],
 )
 async def list_categories(
     db_session: sqlalchemy.ext.asyncio.AsyncSession = fastapi.Depends(
@@ -28,7 +28,7 @@ async def list_categories(
     "/admin/categories",
     response_model=catalog_schemas.CategoryResponse,
     status_code=201,
-    tags=["Admin Categories"],
+    tags=["管理端分类"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
 )
 async def create_category(
@@ -44,7 +44,7 @@ async def create_category(
 @router.patch(
     "/admin/categories/{category_id}",
     response_model=catalog_schemas.CategoryResponse,
-    tags=["Admin Categories"],
+    tags=["管理端分类"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)]
 )
 async def update_category(
@@ -61,7 +61,7 @@ async def update_category(
 @router.get(
     "/products",
     response_model=catalog_schemas.ProductListResponse,
-    tags=["Products"],
+    tags=["商品"],
 )
 async def list_products(
     page: int = fastapi.Query(default=1, ge=1),
@@ -87,7 +87,7 @@ async def list_products(
 @router.get(
     "/products/{product_id}",
     response_model=catalog_schemas.ProductResponse,
-    tags=["Products"],
+    tags=["商品"],
 )
 async def get_product(
     product_id: int,
@@ -103,7 +103,7 @@ async def get_product(
     "/admin/products",
     response_model=catalog_schemas.ProductResponse,
     status_code=201,
-    tags=["Admin Products"],
+    tags=["管理端商品"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
 )
 async def create_product(
@@ -119,7 +119,7 @@ async def create_product(
 @router.patch(
     "/admin/products/{product_id}",
     response_model=catalog_schemas.ProductResponse,
-    tags=["Admin Products"],
+    tags=["管理端商品"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
 )
 async def update_product(
@@ -137,7 +137,7 @@ async def update_product(
     "/admin/products/{product_id}/variants",
     response_model=catalog_schemas.VariantResponse,
     status_code=201,
-    tags=["Admin Products"],
+    tags=["管理端商品"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
 )
 async def create_variant(
@@ -154,7 +154,7 @@ async def create_variant(
 @router.patch(
     "/admin/variants/{variant_id}",
     response_model=catalog_schemas.VariantResponse,
-    tags=["Admin Products"],
+    tags=["管理端商品"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
 )
 async def update_variant(

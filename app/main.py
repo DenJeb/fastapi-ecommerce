@@ -16,7 +16,7 @@ application = fastapi.FastAPI(
     title=app.core.config.settings.app_name,
     version=app.core.config.settings.app_version,
     debug=app.core.config.settings.debug,
-    description="This is the Saleor FastAPI Backend API.",
+    description="基于 FastAPI 的电商后端 API。",
 )
 
 # 初始化日志
@@ -42,7 +42,7 @@ async def root():
     logger.info("Root endpoint accessed")
 
     return {
-        "message": "Welcome to the Saleor FastAPI Backend!",
+        "message": "欢迎使用 Saleor FastAPI Backend！",
     }
 
 

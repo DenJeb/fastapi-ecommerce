@@ -4,8 +4,8 @@ import sqlalchemy.ext.asyncio
 import app.modules.auth.models as auth_models
 
 DEFAULT_ROLES = (
-    ("admin", "Administrator"),
-    ("user", "Regular user"),
+    ("admin", "管理员"),
+    ("user", "普通用户"),
 )
 
 
@@ -21,5 +21,7 @@ async def ensure_default_roles(session: sqlalchemy.ext.asyncio.AsyncSession) -> 
             session.add(
                 auth_models.Role(name=name, description=description)
             )
+        elif existing.description != description:
+            existing.description = description
 
     await session.flush()

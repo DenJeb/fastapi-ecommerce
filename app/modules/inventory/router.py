@@ -14,7 +14,7 @@ router = fastapi.APIRouter()
 @router.get(
     "/admin/inventory",
     response_model=inventory_schemas.InventoryListResponse,
-    tags=["Admin Inventory"],
+    tags=["管理端库存"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
 )
 async def list_inventory(
@@ -41,7 +41,7 @@ async def list_inventory(
 @router.post(
     "/admin/variants/{variant_id}/inventory-adjustments",
     response_model=inventory_schemas.InventoryResponse,
-    tags=["Admin Inventory"],
+    tags=["管理端库存"],
 )
 async def adjust_inventory(
     variant_id: int,
@@ -65,7 +65,7 @@ async def adjust_inventory(
 @router.get(
     "/admin/inventory-movements",
     response_model=inventory_schemas.InventoryMovementListResponse,
-    tags=["Admin Inventory"],
+    tags=["管理端库存"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
 )
 async def list_inventory_movements(

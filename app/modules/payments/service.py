@@ -28,12 +28,12 @@ class PaymentService:
         order = await self.order_repository.get_by_id_for_update(order_id)
         if order is None or order.user_id != user_id:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Order does not exist."
+                "订单不存在。"
             )
 
         if order.status != order_models.OrderStatus.PENDING_PAYMENT:
             raise app.core.exceptions.ConflictException(
-                message="Order is not payable.",
+                message="订单当前不可支付。",
                 code="ORDER_NOT_PAYABLE",
             )
 
@@ -70,14 +70,14 @@ class PaymentService:
     ) -> payment_models.Payment:
         if app.core.config.settings.environment not in {"development", "test"}:
             raise app.core.exceptions.ForbiddenException(
-                message="Simulated payments are disabled.",
+                message="模拟支付未启用。",
                 code="SIMULATED_PAYMENT_DISABLED",
             )
 
         payment = await self.repository.get_by_id_for_update(payment_id)
         if payment is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Payment does not exist."
+                "支付记录不存在。"
             )
 
         order = await self.order_repository.get_by_id_for_update(
@@ -85,19 +85,19 @@ class PaymentService:
         )
         if order is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Order does not exist."
+                "订单不存在。"
             )
 
         if order.user_id != user_id and not is_admin:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Payment does not exist."
+                "支付记录不存在。"
             )
 
         if payment.status == payment_models.PaymentStatus.SUCCEEDED:
             if result == payment_schemas.PaymentResult.SUCCESS:
                 return payment
             raise app.core.exceptions.ConflictException(
-                message="Payment has already succeeded.",
+                message="支付已成功，不能重复处理。",
                 code="PAYMENT_ALREADY_SUCCEEDED",
             )
 
@@ -105,7 +105,7 @@ class PaymentService:
             if result == payment_schemas.PaymentResult.FAILURE:
                 return payment
             raise app.core.exceptions.ConflictException(
-                message="Payment has failed and cannot succeed.",
+                message="支付已失败，不能改为成功。",
                 code="PAYMENT_NOT_PENDING",
             )
 
@@ -116,7 +116,7 @@ class PaymentService:
 
         if order.status != order_models.OrderStatus.PENDING_PAYMENT:
             raise app.core.exceptions.ConflictException(
-                message="Order is not payable.",
+                message="订单当前不可支付。",
                 code="ORDER_NOT_PAYABLE",
             )
 
@@ -148,7 +148,7 @@ class PaymentService:
                 from_status=from_status,
                 to_status=order_models.OrderStatus.PAID,
                 actor_user_id=user_id,
-                reason="Payment succeeded",
+                reason="支付成功",
             )
         )
         payment.status = payment_models.PaymentStatus.SUCCEEDED

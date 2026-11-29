@@ -1,5 +1,5 @@
 import asyncio
-import sysconfig
+import sys
 
 import sqlalchemy
 
@@ -16,7 +16,7 @@ async def main(email: str) -> None:
                 )
             )
             if user is None:
-                print(f"User not found: {email}")
+                print(f"用户不存在：{email}")
                 return
             role = await session.scalar(
                 sqlalchemy.select(auth_models.Role).where(
@@ -24,21 +24,21 @@ async def main(email: str) -> None:
                 )
             )
             if role is None:
-                print("Admin role is not seeded. Run scripts/seed_roles.py first.")
+                print("管理员角色尚未初始化，请先运行 scripts/seed_roles.py。")
                 return
 
             if any(existing.name == "admin" for existing in user.roles):
-                print(f"{email} is already an admin.")
+                print(f"{email} 已经是管理员。")
                 return
 
             user.roles.append(role)
             await session.commit()
-            print(f"Granted admin role to {email}.")
+            print(f"已将管理员角色授予 {email}。")
     finally:
         await app.db.session.engine.dispose()
 
 
 if __name__ == "__main__":
-    if len(sys.arvg) != 2:
-        raise SystemExit("Usage: python scripts/grant_admin.py <email>")
-    asyncio.run(main(sys.arvg[1]))
+    if len(sys.argv) != 2:
+        raise SystemExit("用法：python scripts/grant_admin.py <邮箱>")
+    asyncio.run(main(sys.argv[1]))

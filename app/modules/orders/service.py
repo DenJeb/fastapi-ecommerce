@@ -37,7 +37,7 @@ class OrderService:
         order = await self.repository.get_by_id(order_id)
         if order is None or order.user_id != user_id:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Order does not exist."
+                "订单不存在。"
             )
         return order
 
@@ -45,7 +45,7 @@ class OrderService:
         order = await self.repository.get_by_id(order_id)
         if order is None:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Order does not exist."
+                "订单不存在。"
             )
         return order
 
@@ -57,7 +57,7 @@ class OrderService:
         order = await self.repository.get_by_id_for_update(order_id)
         if order is None or order.user_id != user_id:
             raise app.core.exceptions.ResourceNotFoundException(
-                "Order does not exist."
+                "订单不存在。"
             )
 
         # 重复取消按幂等成功处理，不再重复释放库存
@@ -66,7 +66,7 @@ class OrderService:
 
         if order.status != order_models.OrderStatus.PENDING_PAYMENT:
             raise app.core.exceptions.ConflictException(
-                message="Only pending-payment orders can be cancelled.",
+                message="只有待支付订单可以取消。",
                 code="ORDER_NOT_CANCELLABLE",
             )
 
@@ -99,7 +99,7 @@ class OrderService:
                 from_status=from_status,
                 to_status=order_models.OrderStatus.CANCELLED,
                 actor_user_id=user_id,
-                reason="User cancelled order",
+                reason="用户取消订单",
             )
         )
         await self.session.commit()

@@ -9,7 +9,7 @@ import app.modules.payments.models as payment_models
 import app.modules.payments.schemas as payment_schemas
 import app.modules.payments.service
 
-router = fastapi.APIRouter(tags=["Payments"])
+router = fastapi.APIRouter(tags=["支付"])
 
 
 @router.post(

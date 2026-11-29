@@ -8,7 +8,7 @@ import app.modules.auth.schemas as auth_schemas
 import app.modules.users.schemas as user_schemas
 import app.modules.users.service
 
-router = fastapi.APIRouter(prefix="/users", tags=["Users"])
+router = fastapi.APIRouter(prefix="/users", tags=["用户"])
 
 
 @router.get("/me", response_model=auth_schemas.UserResponse)
