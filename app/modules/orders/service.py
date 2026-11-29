@@ -54,7 +54,7 @@ class OrderService:
         user_id: int,
         order_id: int,
     ) -> order_models.Order:
-        order = await self.repository.get_by_id(order_id)
+        order = await self.repository.get_by_id_for_update(order_id)
         if order is None or order.user_id != user_id:
             raise app.core.exceptions.ResourceNotFoundException(
                 "Order does not exist."

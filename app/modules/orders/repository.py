@@ -82,5 +82,13 @@ class OrderRepository:
         )
         return list(result.scalars().all()), int(total or 0)
 
+    async def get_by_id_for_update(self, order_id: int) -> order_models.Order | None:
+        result = await self.session.execute(
+            sqlalchemy.select(order_models.Order)
+            .where(order_models.Order.id == order_id)
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
     def add(self, order: order_models.Order) -> None:
         self.session.add(order)

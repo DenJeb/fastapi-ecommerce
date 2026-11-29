@@ -8,6 +8,7 @@ from app.modules.cart.models import Cart, CartItem
 from app.modules.catalog.models import Category, Product, ProductVariant
 from app.modules.inventory.models import Inventory, InventoryMovement, MovementType
 from app.modules.orders.models import Order, OrderEvent, OrderItem, OrderStatus
+from app.modules.payments.models import Payment, PaymentMethod, PaymentStatus
 
 __all__ = [
     "Cart",
@@ -21,6 +22,9 @@ __all__ = [
     "OrderEvent",
     "OrderItem",
     "OrderStatus",
+    "Payment",
+    "PaymentMethod",
+    "PaymentStatus",
     "Product",
     "ProductVariant",
     "Role",
