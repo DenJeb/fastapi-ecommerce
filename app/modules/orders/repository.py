@@ -1,5 +1,6 @@
 import sqlalchemy
 import sqlalchemy.ext.asyncio
+import sqlalchemy.orm
 
 import app.modules.orders.models as order_models
 
@@ -16,6 +17,70 @@ class OrderRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def get_by_id(self, order_id: int) -> order_models.Order | None:
+        return await self.session.get(order_models.Order, order_id)
+
+    async def list_by_user(
+        self,
+        user_id: int,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[order_models.Order], int]:
+        count_stmt = (
+            sqlalchemy.select(sqlalchemy.func.count())
+            .select_from(order_models.Order)
+            .where(order_models.Order.user_id == user_id)
+        )
+        stmt = (
+            sqlalchemy.select(order_models.Order)
+            .options(
+                sqlalchemy.orm.lazyload(order_models.Order.items),
+                sqlalchemy.orm.lazyload(order_models.Order.events),
+            )
+            .where(order_models.Order.user_id == user_id)
+        )
+
+        total = await self.session.scalar(count_stmt)
+        result = await self.session.execute(
+            stmt.order_by(
+                order_models.Order.created_at.desc(),
+                order_models.Order.id.desc(),
+            )
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        return list(result.scalars().all()), int(total or 0)
+
+    async def list_all(
+        self,
+        page: int,
+        page_size: int,
+        status: order_models.OrderStatus | None = None,
+    ) -> tuple[list[order_models.Order], int]:
+        count_stmt = sqlalchemy.select(
+            sqlalchemy.func.count()
+        ).select_from(order_models.Order)
+        stmt = sqlalchemy.select(order_models.Order).options(
+            sqlalchemy.orm.lazyload(order_models.Order.items),
+            sqlalchemy.orm.lazyload(order_models.Order.events),
+        )
+
+        if status is not None:
+            condition = order_models.Order.status == status
+            count_stmt = count_stmt.where(condition)
+            stmt = stmt.where(condition)
+
+        total = await self.session.scalar(count_stmt)
+        result = await self.session.execute(
+            stmt.order_by(
+                order_models.Order.created_at.desc(),
+                order_models.Order.id.desc(),
+            )
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        return list(result.scalars().all()), int(total or 0)
 
     def add(self, order: order_models.Order) -> None:
         self.session.add(order)
