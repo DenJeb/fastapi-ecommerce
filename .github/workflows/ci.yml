@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 测试只需要读取仓库，最小权限
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # 测试库 saleor_backend_test 由 conftest 自己 DROP/CREATE，
+    # 所以这里用 root，并允许 runner 通过 TCP 连进来
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: testpassword
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: saleor_backend
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -ptestpassword --protocol=tcp"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      ENVIRONMENT: development
+      DEBUG: "false"
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: testpassword
+      DB_NAME: saleor_backend
+      JWT_SECRET_KEY: ci-only-jwt-secret-key-with-32-bytes-min
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
+      # conftest 会重建 saleor_backend_test，不会碰开发库
+      - name: Run tests
+        run: pytest -q
+
+      # 先升到最新版本，再确认模型与迁移没有差异
+      - name: Check migrations
+        run: |
+          alembic upgrade head
+          alembic check
