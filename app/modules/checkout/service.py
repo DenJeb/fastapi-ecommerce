@@ -118,9 +118,9 @@ class CheckoutService:
             ],
         )
         self.order_repository.add(order)
-        await self.session.flush()
-
         try:
+            await self.session.flush()
+
             for line in lines:
                 await self.inventory_service.reserve(
                     line.variant_id,
@@ -128,14 +128,10 @@ class CheckoutService:
                     order_id=order.id,
                     commit=False,
                 )
-        except Exception:
-            await self.session.rollback()
-            raise
 
-        cart.items.clear()
-
-        try:
+            cart.items.clear()
             await self.session.commit()
+
         except sqlalchemy.exc.IntegrityError:
             await self.session.rollback()
             if key:
@@ -144,6 +140,10 @@ class CheckoutService:
                 )
                 if existing is not None:
                     return existing, False
+            raise
+
+        except Exception:
+            await self.session.rollback()
             raise
 
         return order, True

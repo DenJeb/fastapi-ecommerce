@@ -15,7 +15,7 @@ __all__ = [
     "CartItem",
     "Category",
     "Inventory",
-    "InventoryMovement"
+    "InventoryMovement",
     "MigrationTest",
     "MovementType",
     "Order",
@@ -29,5 +29,5 @@ __all__ = [
     "ProductVariant",
     "Role",
     "User",
-    "user_roles"
+    "user_roles",
 ]

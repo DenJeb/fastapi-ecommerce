@@ -72,11 +72,6 @@ class Payment(app.db.session.Base):
         sqlalchemy.Numeric(12, 2),
         nullable=False,
     )
-    idempotency_key: sqlalchemy.orm.Mapped[str | None] = sqlalchemy.orm.mapped_column(
-        sqlalchemy.String(64),
-        unique=True,
-        nullable=True,
-    )
     created_at: sqlalchemy.orm.Mapped[datetime.datetime] = sqlalchemy.orm.mapped_column(
         sqlalchemy.DateTime,
         default=app.core.time.utc_now,

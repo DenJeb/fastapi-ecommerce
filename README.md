@@ -120,7 +120,9 @@ docker compose exec api python scripts/grant_admin.py user@example.com
 关键回归测试：
 
 - 库存并发：`tests/test_inventory_service.py::test_reserve_is_atomic_under_concurrency`
+- 购物车并发：`tests/test_concurrency.py::test_add_item_same_sku_is_atomic_under_concurrency`
 - 下单幂等：`tests/test_checkout_api.py::test_create_order_is_idempotent`
+- 下单并发幂等：`tests/test_concurrency.py::test_create_order_with_same_key_is_atomic_under_concurrency`
 - 支付重复回调：`tests/test_payments_api.py::test_payment_success_is_idempotent`
 
 ## 目录结构

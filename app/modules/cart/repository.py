@@ -17,6 +17,23 @@ class CartRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_by_user_id_for_update(self, user_id: int) -> cart_models.Cart | None:
+        result = await self.session.execute(
+            sqlalchemy.select(cart_models.Cart)
+            .where(cart_models.Cart.user_id == user_id)
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def get_items_for_update(self, cart_id: int) -> list[cart_models.CartItem]:
+        # 当前读：绕过事务快照，看到锁等待期间其他事务提交的行
+        result = await self.session.execute(
+            sqlalchemy.select(cart_models.CartItem)
+            .where(cart_models.CartItem.cart_id == cart_id)
+            .with_for_update()
+        )
+        return list(result.scalars().all())
+
     async def get_available_variant(self, variant_id: int) -> catalog_models.ProductVariant | None:
         result = await self.session.execute(
             sqlalchemy.select(catalog_models.ProductVariant)

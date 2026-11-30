@@ -29,6 +29,16 @@ class CartService:
                 raise
         return cart
 
+    async def _get_locked_cart(self, user_id: int) -> cart_models.Cart:
+        # 确保购物车存在；首次并发创建由 get_or_create 处理
+        await self.get_or_create(user_id)
+        cart = await self.repository.get_by_user_id_for_update(user_id)
+        if cart is None:
+            raise app.core.exceptions.ResourceNotFoundException(
+                "购物车不存在。"
+            )
+        return cart
+
     async def add_item(
         self,
         user_id: int,
@@ -43,22 +53,30 @@ class CartService:
                 "商品 SKU 当前不可售。"
             )
 
-        cart = await self.get_or_create(user_id)
+        cart = await self._get_locked_cart(user_id)
+        items = await self.repository.get_items_for_update(cart.id)
 
-        for item in cart.items:
-            if item.variant_id == variant_id:
-                item.quantity += quantity
-                break
-        else:
-            cart.items.append(
+        item = next(
+            (
+                cart_item
+                for cart_item in items
+                if cart_item.variant_id == variant_id
+            ),
+            None,
+        )
+        if item is None:
+            self.session.add(
                 cart_models.CartItem(
+                    cart_id=cart.id,
                     variant_id=variant_id,
-                    variant=variant,
                     quantity=quantity,
                 )
             )
+        else:
+            item.quantity += quantity
 
         await self.session.commit()
+        await self.session.refresh(cart, attribute_names=["items"])
         return cart
 
     async def update_item(
@@ -69,9 +87,10 @@ class CartService:
     ) -> cart_models.Cart:
         self._validate_quantity(quantity)
 
-        cart = await self.get_or_create(user_id)
+        cart = await self._get_locked_cart(user_id)
+        items = await self.repository.get_items_for_update(cart.id)
         item = next(
-            (cart_item for cart_item in cart.items if cart_item.id == item_id),
+            (cart_item for cart_item in items if cart_item.id == item_id),
             None,
         )
         if item is None:
@@ -81,14 +100,16 @@ class CartService:
 
         item.quantity = quantity
         await self.session.commit()
+        await self.session.refresh(cart, attribute_names=["items"])
         return cart
 
     async def remove_item(
         self, user_id: int, item_id: int
     ) -> cart_models.Cart:
-        cart = await self.get_or_create(user_id)
+        cart = await self._get_locked_cart(user_id)
+        items = await self.repository.get_items_for_update(cart.id)
         item = next(
-            (cart_item for cart_item in cart.items if cart_item.id == item_id),
+            (cart_item for cart_item in items if cart_item.id == item_id),
             None,
         )
         if item is None:
@@ -96,10 +117,11 @@ class CartService:
                 "购物车项不存在。"
             )
 
-        cart.items.remove(item)
+        await self.session.delete(item)
         await self.session.commit()
+        await self.session.refresh(cart, attribute_names=["items"])
         return cart
-
+    
     @staticmethod
     def _validate_quantity(quantity: int) -> None:
         if quantity <= 0:

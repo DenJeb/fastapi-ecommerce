@@ -96,6 +96,7 @@ sequenceDiagram
 
 - 库存预留/释放/销售确认使用 `SELECT ... FOR UPDATE`，同一事务内完成检查和更新。
 - 多 SKU 操作按 `variant_id` 排序加锁，降低死锁概率。
+- 购物车写操作先锁 `carts` 行，再用 `SELECT ... FOR UPDATE` 读取 `cart_items`；同一购物车的写入串行执行，避免并发添加同一 SKU 时唯一约束冲突或数量丢失。
 - 订单使用 `Idempotency-Key` + `(user_id, idempotency_key)` 唯一约束；重复请求返回已有订单。
 - 支付结果处理锁 payment/order 行，按当前状态做幂等；重复成功不重复扣库存。
 - 取消与支付成功通过订单行锁串行化，避免同时推进到两个终态。
