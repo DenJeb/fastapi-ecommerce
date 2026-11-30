@@ -57,12 +57,22 @@ class ProductRepository:
             ),
         )
 
+    @staticmethod
+    def _public_conditions():
+        # 公开目录只返回 ACTIVE 且至少有一个上架 SKU 的商品。
+        return [
+            catalog_models.Product.status
+            == catalog_models.ProductStatus.ACTIVE,
+            catalog_models.Product.variants.any(
+                catalog_models.ProductVariant.is_active.is_(True)
+            ),
+        ]
+
     async def get_public_by_id(self, product_id: int) -> catalog_models.Product | None:
         result = await self.session.execute(
             self._public_query().where(
                 catalog_models.Product.id == product_id,
-                catalog_models.Product.status
-                == catalog_models.ProductStatus.ACTIVE,
+                *self._public_conditions(),
             )
         )
         return result.scalar_one_or_none()
@@ -73,10 +83,7 @@ class ProductRepository:
         page_size: int,
         category_id: int | None,
     ) -> tuple[list[catalog_models.Product], int]:
-        filters = [
-            catalog_models.Product.status
-            == catalog_models.ProductStatus.ACTIVE
-        ]
+        filters = self._public_conditions()
         if category_id is not None:
             filters.append(
                 catalog_models.Product.category_id == category_id

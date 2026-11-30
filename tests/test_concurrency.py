@@ -1,10 +1,12 @@
 import asyncio
 import decimal
 
+import pytest
 import sqlalchemy
 import sqlalchemy.ext.asyncio
 import sqlalchemy.pool
 
+import app.core.exceptions
 import app.db.session
 import app.modules.auth.models as auth_models
 import app.modules.cart.models as cart_models
@@ -13,6 +15,12 @@ import app.modules.catalog.models as catalog_models
 import app.modules.checkout.service as checkout_service
 import app.modules.inventory.service as inventory_service
 import app.modules.orders.models as order_models
+import app.modules.orders.repository as order_repository
+import app.modules.orders.service as order_service
+import app.modules.payments.models as payment_models
+import app.modules.payments.repository as payment_repository
+import app.modules.payments.schemas as payment_schemas
+import app.modules.payments.service as payment_service
 
 
 async def _create_user(factory, suffix: str) -> int:
@@ -53,6 +61,35 @@ async def _create_variant(factory, suffix: str) -> int:
         session.add(variant)
         await session.commit()
         return variant.id
+
+
+async def _create_order_with_payment(factory, suffix: str) -> tuple[int, int, int]:
+    user_id = await _create_user(factory, suffix)
+    variant_id = await _create_variant(factory, suffix)
+
+    async with factory() as session:
+        await inventory_service.InventoryService(session).adjust(
+            variant_id, 5, reason="Initial stock"
+        )
+
+    async with factory() as session:
+        await cart_service.CartService(session).add_item(
+            user_id, variant_id, 1
+        )
+
+    async with factory() as session:
+        order, created = await checkout_service.CheckoutService(
+            session
+        ).create_order(user_id, None)
+    assert created is True
+
+    async with factory() as session:
+        payment, created = await payment_service.PaymentService(
+            session
+        ).create_payment(user_id, order.id)
+    assert created is True
+
+    return user_id, order.id, payment.id
 
 
 def _run(action):
@@ -145,5 +182,102 @@ def test_create_order_with_same_key_is_atomic_under_concurrency():
                 user_id
             )
             assert cart.items == []
+
+    _run(scenario)
+
+
+def test_order_lock_refreshes_status_after_concurrent_cancel():
+    async def scenario(factory):
+        user_id, order_id, payment_id = await _create_order_with_payment(
+            factory, "payrefresh"
+        )
+
+        async with factory() as session_b:
+            # 先加载 Payment，触发 Payment.order 的 selectin 预加载。
+            loaded_payment = await payment_repository.PaymentRepository(
+                session_b
+            ).get_by_id_for_update(payment_id)
+            assert loaded_payment is not None
+            assert (
+                loaded_payment.order.status
+                == order_models.OrderStatus.PENDING_PAYMENT
+            )
+
+            async with factory() as session_a:
+                await order_service.OrderService(session_a).cancel_order(
+                    user_id, order_id
+                )
+
+            loaded_order = await order_repository.OrderRepository(
+                session_b
+            ).get_by_id_for_update(order_id)
+
+            assert loaded_order is not None
+            assert loaded_order.status == order_models.OrderStatus.CANCELLED
+
+    _run(scenario)
+
+
+def test_cancelled_order_cannot_be_paid_when_items_have_no_variant():
+    async def scenario(factory):
+        user_id, order_id, payment_id = await _create_order_with_payment(
+            factory, "paynull"
+        )
+
+        # 模拟 SKU 删除后 order_items.variant_id 为 NULL 的持久化状态；
+        # schema 允许该状态，这里直接设置，避免依赖 variant 删除的级联细节。
+        async with factory() as session:
+            order_item = await session.scalar(
+                sqlalchemy.select(order_models.OrderItem).where(
+                    order_models.OrderItem.order_id == order_id
+                )
+            )
+            assert order_item is not None
+            order_item.variant_id = None
+            await session.commit()
+
+        async with factory() as session_b:
+            loaded_payment = await payment_repository.PaymentRepository(
+                session_b
+            ).get_by_id_for_update(payment_id)
+            assert loaded_payment is not None
+            assert (
+                loaded_payment.order.status
+                == order_models.OrderStatus.PENDING_PAYMENT
+            )
+
+            async with factory() as session_a:
+                await order_service.OrderService(session_a).cancel_order(
+                    user_id, order_id
+                )
+
+            with pytest.raises(
+                app.core.exceptions.ConflictException
+            ) as exc_info:
+                await payment_service.PaymentService(
+                    session_b
+                ).simulate_result(
+                    user_id,
+                    False,
+                    payment_id,
+                    payment_schemas.PaymentResult.SUCCESS,
+                )
+
+            assert exc_info.value.code == "ORDER_NOT_PAYABLE"
+
+        async with factory() as session:
+            reloaded_order = await session.get(
+                order_models.Order, order_id
+            )
+            reloaded_payment = await session.get(
+                payment_models.Payment, payment_id
+            )
+            assert reloaded_order is not None
+            assert reloaded_order.status == order_models.OrderStatus.CANCELLED
+            assert reloaded_payment is not None
+            assert (
+                reloaded_payment.status
+                == payment_models.PaymentStatus.PENDING
+            )
 
     _run(scenario)

@@ -34,3 +34,5 @@ htmlcov/
 coverage.xml
 
 test_db_connection.py
+
+AGENT_HANDOFF.md

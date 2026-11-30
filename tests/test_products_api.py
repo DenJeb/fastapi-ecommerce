@@ -58,13 +58,21 @@ def test_list_products_returns_only_active_and_paginates(
     client, admin_headers
 ):
     category = create_category(client, admin_headers)
-    create_product(
+    active_one = create_product(
         client, admin_headers, category["id"],
         slug="active-one", status="ACTIVE",
     )
-    create_product(
+    create_variant(
+        client, admin_headers, active_one["id"],
+        sku="SKU-ACTIVE-ONE",
+    )
+    active_two = create_product(
         client, admin_headers, category["id"],
         slug="active-two", status="ACTIVE",
+    )
+    create_variant(
+        client, admin_headers, active_two["id"],
+        sku="SKU-ACTIVE-TWO",
     )
     create_product(
         client, admin_headers, category["id"],
@@ -88,13 +96,21 @@ def test_list_products_returns_only_active_and_paginates(
 def test_list_products_filters_by_category(client, admin_headers):
     books = create_category(client, admin_headers, "Books", "books")
     music = create_category(client, admin_headers, "Music", "music")
-    create_product(
+    book = create_product(
         client, admin_headers, books["id"],
         slug="book", status="ACTIVE",
     )
-    create_product(
+    create_variant(
+        client, admin_headers, book["id"],
+        sku="SKU-BOOK",
+    )
+    album = create_product(
         client, admin_headers, music["id"],
         slug="album", status="ACTIVE",
+    )
+    create_variant(
+        client, admin_headers, album["id"],
+        sku="SKU-ALBUM",
     )
 
     response = client.get(
@@ -215,6 +231,10 @@ def test_update_product_status_to_active(client, admin_headers):
     product = create_product(
         client, admin_headers, category["id"], status="DRAFT"
     )
+    create_variant(
+        client, admin_headers, product["id"],
+        sku="SKU-ACTIVATE",
+    )
 
     response = client.patch(
         f"/api/v1/admin/products/{product['id']}",
@@ -242,3 +262,68 @@ def test_update_variant_price(client, admin_headers):
 
     assert response.status_code == 200
     assert response.json()["price"] == "79.90"
+
+
+def test_public_products_require_at_least_one_active_variant(client, admin_headers):
+    category = create_category(client, admin_headers)
+
+    no_variants = create_product(
+        client, admin_headers, category["id"],
+        slug="no-variants", status="ACTIVE",
+    )
+    inactive_only = create_product(
+        client, admin_headers, category["id"],
+        slug="inactive-only", status="ACTIVE",
+    )
+    create_variant(
+        client, admin_headers, inactive_only["id"],
+        sku="SKU-INACTIVE-ONLY",
+        is_active=False,
+    )
+    mixed = create_product(
+        client, admin_headers, category["id"],
+        slug="mixed", status="ACTIVE",
+    )
+    create_variant(
+        client, admin_headers, mixed["id"],
+        sku="SKU-MIXED-ACTIVE",
+        is_active=True,
+    )
+    create_variant(
+        client, admin_headers, mixed["id"],
+        sku="SKU-MIXED-INACTIVE",
+        is_active=False,
+    )
+
+    response = client.get("/api/v1/products?page=1&page_size=10")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 1
+    assert [item["slug"] for item in body["items"]] == ["mixed"]
+    assert [
+        variant["sku"] for variant in body["items"][0]["variants"]
+    ] == ["SKU-MIXED-ACTIVE"]
+
+    response = client.get("/api/v1/products?page=1&page_size=1")
+    body = response.json()
+    assert body["total"] == 1
+    assert [item["slug"] for item in body["items"]] == ["mixed"]
+
+    response = client.get("/api/v1/products?page=2&page_size=1")
+    body = response.json()
+    assert body["total"] == 1
+    assert body["items"] == []
+
+    response = client.get(f"/api/v1/products/{no_variants['id']}")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "RESOURCE_NOT_FOUND"
+
+    response = client.get(f"/api/v1/products/{inactive_only['id']}")
+    assert response.status_code == 404
+
+    response = client.get(f"/api/v1/products/{mixed['id']}")
+    assert response.status_code == 200
+    assert [
+        variant["sku"] for variant in response.json()["variants"]
+    ] == ["SKU-MIXED-ACTIVE"]

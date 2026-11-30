@@ -12,38 +12,46 @@ import app.core.middleware
 
 logger = logging.getLogger(__name__)
 
-application = fastapi.FastAPI(
-    title=app.core.config.settings.app_name,
-    version=app.core.config.settings.app_version,
-    debug=app.core.config.settings.debug,
-    description="基于 FastAPI 的电商后端 API。",
-)
+
+def create_application() -> fastapi.FastAPI:
+    application = fastapi.FastAPI(
+        title=app.core.config.settings.app_name,
+        version=app.core.config.settings.app_version,
+        # FastAPI 的 debug 会绕过统一异常处理器并返回 traceback；
+        # settings.debug 仅用于 SQL echo/开发日志。
+        debug=False,
+        description="基于 FastAPI 的电商后端 API。",
+    )
+
+    # 注册异常处理
+    app.core.exception_handlers.register_exception_handlers(application)
+
+    # 注册中间件
+    app.core.middleware.register_middlewares(application)
+
+    # 注册 API 路由
+    application.include_router(
+        app.api.v1.router.api_router,
+        prefix=app.core.config.settings.api_v1_prefix,
+    )
+
+    @application.get("/")
+    async def root():
+        logger.info("Root endpoint accessed")
+
+        return {
+            "message": "欢迎使用 Saleor FastAPI Backend！",
+        }
+
+    return application
+
+
+application = create_application()
 
 # 初始化日志
 app.core.logging.setup_logging(
     log_level=app.core.config.settings.log_level
 )
-
-# 注册异常处理
-app.core.exception_handlers.register_exception_handlers(application)
-
-# 注册中间件
-app.core.middleware.register_middlewares(application)
-
-# 注册 API 路由
-application.include_router(
-    app.api.v1.router.api_router,
-    prefix=app.core.config.settings.api_v1_prefix,
-)
-
-
-@application.get("/")
-async def root():
-    logger.info("Root endpoint accessed")
-
-    return {
-        "message": "欢迎使用 Saleor FastAPI Backend！",
-    }
 
 
 if __name__ == "__main__":

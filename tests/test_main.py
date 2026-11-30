@@ -1,6 +1,8 @@
 import fastapi.testclient
+import pytest
 import sqlalchemy.exc
 
+import app.core.config
 import app.db.dependencies
 import app.main
 
@@ -47,7 +49,6 @@ def test_health_check_database_failure():
     assert body["error"]["request_id"] == response.headers["X-Request-ID"]
 
 
-
 def test_http_exception_handler():
     response = client.get("/does-not-exist")
 
@@ -59,3 +60,30 @@ def test_http_exception_handler():
         "details": None,
         "request_id": response.headers["X-Request-ID"],
     }
+
+
+@pytest.mark.parametrize("debug_setting", [False, True])
+def test_application_never_enables_fastapi_debug(
+    monkeypatch, debug_setting
+):
+    monkeypatch.setattr(
+        app.core.config.settings, "debug", debug_setting
+    )
+    application = app.main.create_application()
+
+    @application.get("/test-unexpected")
+    async def unexpected_error():
+        raise RuntimeError("should-not-leak")
+
+    with fastapi.testclient.TestClient(
+        application, raise_server_exceptions=False
+    ) as test_client:
+        response = test_client.get("/test-unexpected")
+
+    assert application.debug is False
+    assert response.status_code == 500
+    assert response.headers["content-type"].startswith("application/json")
+    body = response.json()
+    assert body["error"]["code"] == "INTERNAL_SERVER_ERROR"
+    assert "should-not-leak" not in response.text
+    assert "Traceback" not in response.text

@@ -7,6 +7,7 @@ class Settings(pydantic_settings.BaseSettings):
     app_version: str = "0.1.0"
 
     environment: str = "development"
+    # 仅用于 SQL echo/开发日志；FastAPI 的 debug 固定关闭，避免泄露堆栈。
     debug: bool = True
 
     api_v1_prefix: str = "/api/v1"
