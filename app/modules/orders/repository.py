@@ -1,3 +1,5 @@
+import datetime
+
 import sqlalchemy
 import sqlalchemy.ext.asyncio
 import sqlalchemy.orm
@@ -81,6 +83,22 @@ class OrderRepository:
             .limit(page_size)
         )
         return list(result.scalars().all()), int(total or 0)
+
+    async def list_expired_pending_order_ids(
+        self,
+        cutoff: datetime.datetime,
+        limit: int,
+    ) -> list[int]:
+        result = await self.session.execute(
+            sqlalchemy.select(order_models.Order.id)
+            .where(
+                order_models.Order.status == order_models.OrderStatus.PENDING_PAYMENT,
+                order_models.Order.created_at < cutoff,
+            )
+            .order_by(order_models.Order.created_at)
+            .limit(limit)
+        )
+        return list(result.scalars().all())
 
     async def get_by_id_for_update(self, order_id: int) -> order_models.Order | None:
         result = await self.session.execute(

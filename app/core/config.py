@@ -14,6 +14,10 @@ class Settings(pydantic_settings.BaseSettings):
 
     log_level: str = "INFO"
 
+    # 订单支付超时与后台扫描间隔
+    order_payment_timeout_minutes: int = pydantic.Field(default=30, ge=1)
+    order_timeout_sweep_seconds: int = pydantic.Field(default=60, ge=1)
+
     # 密钥必须有环境变量提供，不给默认值
     jwt_secret_key: pydantic.SecretStr
     jwt_algorithm: str = "HS256"

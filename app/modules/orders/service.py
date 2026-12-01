@@ -1,3 +1,5 @@
+import datetime
+
 import sqlalchemy.ext.asyncio
 
 import app.core.exceptions
@@ -70,6 +72,42 @@ class OrderService:
                 code="ORDER_NOT_CANCELLABLE",
             )
 
+        await self._cancel_locked_order(
+            order,
+            actor_user_id=user_id,
+            reason="用户取消订单",
+        )
+        await self.session.commit()
+        return order
+
+    async def cancel_expired_order(
+        self,
+        order_id: int,
+        cutoff: datetime.datetime,
+    ) -> bool:
+        order = await self.repository.get_by_id_for_update(order_id)
+        if (
+            order is None
+            or order.status != order_models.OrderStatus.PENDING_PAYMENT
+            or order.created_at >= cutoff
+        ):
+            return False
+
+        await self._cancel_locked_order(
+            order,
+            actor_user_id=None,
+            reason="支付超时",
+        )
+        await self.session.commit()
+        return True
+
+    async def _cancel_locked_order(
+        self,
+        order: order_models.Order,
+        *,
+        actor_user_id: int | None,
+        reason: str,
+    ) -> None:
         items = sorted(
             (
                 item
@@ -84,7 +122,7 @@ class OrderService:
                 await self.inventory_service.release(
                     item.variant_id,
                     item.quantity,
-                    order_id=order_id,
+                    order_id=order.id,
                     commit=False,
                 )
         except Exception:
@@ -98,12 +136,10 @@ class OrderService:
             order_models.OrderEvent(
                 from_status=from_status,
                 to_status=order_models.OrderStatus.CANCELLED,
-                actor_user_id=user_id,
-                reason="用户取消订单",
+                actor_user_id=actor_user_id,
+                reason=reason,
             )
         )
-        await self.session.commit()
-        return order
 
     async def fulfill_order(
         self,

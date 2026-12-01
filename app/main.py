@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import logging
 
 import fastapi
@@ -9,14 +11,34 @@ import app.core.exception_handlers
 import app.core.exceptions
 import app.core.logging
 import app.core.middleware
+import app.modules.orders.timeout
 
 logger = logging.getLogger(__name__)
+
+
+@contextlib.asynccontextmanager
+async def lifespan(application: fastapi.FastAPI):
+    # 测试环境不启动后台扫描，测试用例直接调用 cancel_expired_orders()。
+    task: asyncio.Task | None = None
+    if app.core.config.settings.environment != "test":
+        task = asyncio.create_task(
+            app.modules.orders.timeout.run_timeout_sweeper()
+        )
+
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
 
 
 def create_application() -> fastapi.FastAPI:
     application = fastapi.FastAPI(
         title=app.core.config.settings.app_name,
         version=app.core.config.settings.app_version,
+        lifespan=lifespan,
         # FastAPI 的 debug 会绕过统一异常处理器并返回 traceback；
         # settings.debug 仅用于 SQL echo/开发日志。
         debug=False,

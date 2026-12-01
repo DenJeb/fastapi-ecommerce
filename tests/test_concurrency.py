@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import decimal
 
 import pytest
@@ -6,7 +7,9 @@ import sqlalchemy
 import sqlalchemy.ext.asyncio
 import sqlalchemy.pool
 
+import app.core.config
 import app.core.exceptions
+import app.core.time
 import app.db.session
 import app.modules.auth.models as auth_models
 import app.modules.cart.models as cart_models
@@ -17,6 +20,7 @@ import app.modules.inventory.service as inventory_service
 import app.modules.orders.models as order_models
 import app.modules.orders.repository as order_repository
 import app.modules.orders.service as order_service
+import app.modules.orders.timeout as order_timeout
 import app.modules.payments.models as payment_models
 import app.modules.payments.repository as payment_repository
 import app.modules.payments.schemas as payment_schemas
@@ -279,5 +283,180 @@ def test_cancelled_order_cannot_be_paid_when_items_have_no_variant():
                 reloaded_payment.status
                 == payment_models.PaymentStatus.PENDING
             )
+
+    _run(scenario)
+
+
+def test_timeout_cancels_expired_order_and_releases_inventory():
+    async def scenario(factory):
+        _, order_id, payment_id = await _create_order_with_payment(
+            factory, "timeout"
+        )
+        timeout_minutes = (
+            app.core.config.settings.order_payment_timeout_minutes
+        )
+
+        async with factory() as session:
+            order = await session.get(order_models.Order, order_id)
+            assert order is not None
+            order.created_at = (
+                app.core.time.utc_now()
+                - datetime.timedelta(minutes=timeout_minutes + 1)
+            )
+            await session.commit()
+
+        assert await order_timeout.cancel_expired_orders() == 1
+        assert await order_timeout.cancel_expired_orders() == 0
+
+        async with factory() as session:
+            order = await session.get(order_models.Order, order_id)
+            assert order is not None
+            assert order.status == order_models.OrderStatus.CANCELLED
+            assert order.cancelled_at is not None
+
+            timeout_events = [
+                event
+                for event in order.events
+                if event.reason == "支付超时"
+            ]
+            assert len(timeout_events) == 1
+            assert timeout_events[0].actor_user_id is None
+
+            variant_id = order.items[0].variant_id
+            assert variant_id is not None
+            inventory = await inventory_service.InventoryService(
+                session
+            ).get_inventory(variant_id)
+            assert inventory.on_hand == 5
+            assert inventory.reserved == 0
+
+            payment = await session.get(
+                payment_models.Payment, payment_id
+            )
+            assert payment is not None
+            assert (
+                payment.status == payment_models.PaymentStatus.PENDING
+            )
+
+    _run(scenario)
+
+
+def test_timeout_does_not_cancel_paid_order():
+    async def scenario(factory):
+        user_id, order_id, payment_id = await _create_order_with_payment(
+            factory, "timeoutpaid"
+        )
+        timeout_minutes = (
+            app.core.config.settings.order_payment_timeout_minutes
+        )
+
+        async with factory() as session:
+            await payment_service.PaymentService(session).simulate_result(
+                user_id,
+                False,
+                payment_id,
+                payment_schemas.PaymentResult.SUCCESS,
+            )
+
+        async with factory() as session:
+            order = await session.get(order_models.Order, order_id)
+            assert order is not None
+            order.created_at = (
+                app.core.time.utc_now()
+                - datetime.timedelta(minutes=timeout_minutes + 1)
+            )
+            await session.commit()
+
+        assert await order_timeout.cancel_expired_orders() == 0
+
+        async with factory() as session:
+            order = await session.get(order_models.Order, order_id)
+            payment = await session.get(
+                payment_models.Payment, payment_id
+            )
+            assert order is not None
+            assert order.status == order_models.OrderStatus.PAID
+            assert payment is not None
+            assert (
+                payment.status == payment_models.PaymentStatus.SUCCEEDED
+            )
+
+    _run(scenario)
+
+
+def test_timeout_and_payment_success_only_one_wins():
+    async def scenario(factory):
+        user_id, order_id, payment_id = await _create_order_with_payment(
+            factory, "timeoutrace"
+        )
+        timeout_minutes = (
+            app.core.config.settings.order_payment_timeout_minutes
+        )
+        cutoff = app.core.time.utc_now() - datetime.timedelta(
+            minutes=timeout_minutes
+        )
+
+        async with factory() as session:
+            order = await session.get(order_models.Order, order_id)
+            assert order is not None
+            order.created_at = cutoff - datetime.timedelta(minutes=1)
+            await session.commit()
+
+        async def cancel_once():
+            async with factory() as session:
+                try:
+                    return await order_service.OrderService(
+                        session
+                    ).cancel_expired_order(order_id, cutoff)
+                except app.core.exceptions.ConflictException:
+                    return False
+
+        async def pay_once():
+            async with factory() as session:
+                try:
+                    await payment_service.PaymentService(
+                        session
+                    ).simulate_result(
+                        user_id,
+                        False,
+                        payment_id,
+                        payment_schemas.PaymentResult.SUCCESS,
+                    )
+                    return True
+                except app.core.exceptions.ConflictException:
+                    return False
+
+        results = await asyncio.gather(cancel_once(), pay_once())
+        assert sorted(results) == [False, True]
+
+        async with factory() as session:
+            order = await session.get(order_models.Order, order_id)
+            payment = await session.get(
+                payment_models.Payment, payment_id
+            )
+            assert order is not None
+            assert payment is not None
+
+            if order.status == order_models.OrderStatus.PAID:
+                assert (
+                    payment.status
+                    == payment_models.PaymentStatus.SUCCEEDED
+                )
+                expected_on_hand = 4
+            else:
+                assert order.status == order_models.OrderStatus.CANCELLED
+                assert (
+                    payment.status
+                    == payment_models.PaymentStatus.PENDING
+                )
+                expected_on_hand = 5
+
+            variant_id = order.items[0].variant_id
+            assert variant_id is not None
+            inventory = await inventory_service.InventoryService(
+                session
+            ).get_inventory(variant_id)
+            assert inventory.on_hand == expected_on_hand
+            assert inventory.reserved == 0
 
     _run(scenario)

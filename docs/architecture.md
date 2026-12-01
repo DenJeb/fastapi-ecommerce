@@ -92,11 +92,52 @@ sequenceDiagram
     A-->>U: 支付结果
 ```
 
-## 5. 并发与幂等
+## 5. 模拟退款
+
+```mermaid
+sequenceDiagram
+    participant Admin as 管理员
+    participant A as FastAPI
+    participant D as MySQL
+
+    Admin->>A: POST /admin/payments/{id}/refund
+    A->>D: SELECT payment FOR UPDATE
+    A->>D: SELECT order FOR UPDATE
+    A->>D: 校验 payment=SUCCEEDED、order=PAID
+    A->>D: payment/order -> REFUNDED，写订单事件
+    A->>D: COMMIT
+    A-->>Admin: 支付结果（REFUNDED）
+```
+
+- 当前只允许已支付订单退款；退款不回补库存。
+- 重复退款幂等；已退款支付不能再模拟支付结果。
+
+## 6. 订单超时取消
+
+```mermaid
+sequenceDiagram
+    participant S as 后台扫描
+    participant D as MySQL
+
+    loop 每 60 秒
+        S->>D: 查询 PENDING_PAYMENT 且 created_at < now - 30 分钟的订单 ID
+        S->>D: 逐单 SELECT order FOR UPDATE
+        S->>D: 复查状态/超时，按 variant_id 排序释放预留
+        S->>D: 订单 -> CANCELLED，写订单事件，COMMIT
+    end
+```
+
+- FastAPI `lifespan` 内启动 asyncio 循环；每单独立事务，每批最多 100 单。
+- 多实例重复扫描是安全的：订单行锁 + 状态复查保证只有一个实例取消成功。
+- 不使用 Redis；测试环境不启动后台扫描。
+
+## 7. 并发与幂等
 
 - 库存预留/释放/销售确认使用 `SELECT ... FOR UPDATE`，同一事务内完成检查和更新。
 - 多 SKU 操作按 `variant_id` 排序加锁，降低死锁概率。
 - 购物车写操作先锁 `carts` 行，再用 `SELECT ... FOR UPDATE` 读取 `cart_items`；同一购物车的写入串行执行，避免并发添加同一 SKU 时唯一约束冲突或数量丢失。
 - 订单使用 `Idempotency-Key` + `(user_id, idempotency_key)` 唯一约束；重复请求返回已有订单。
 - 支付结果处理锁 payment/order 行，按当前状态做幂等；重复成功不重复扣库存。
-- 取消与支付成功通过订单行锁串行化，避免同时推进到两个终态。
+- 退款先锁 payment，再锁 order；重复退款幂等，已退款支付拒绝再次模拟结果。
+- 超时扫描与支付成功通过订单行锁串行化；重复扫描不会重复取消或重复释放库存。
+- 取消、支付成功、退款和超时取消都通过订单行锁串行化，避免同时推进到两个终态。

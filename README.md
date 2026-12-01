@@ -8,6 +8,7 @@
 - 分类、商品、SKU 的公开查询与管理接口
 - 购物车、结算预览、下单事务、订单快照与订单事件
 - 用户订单查询/取消、管理员订单查询与发货
+- 订单超时取消：默认 30 分钟未支付自动取消并释放库存，每 60 秒扫描；可用 `ORDER_PAYMENT_TIMEOUT_MINUTES`、`ORDER_TIMEOUT_SWEEP_SECONDS` 调整
 - 库存调整、库存流水、预留/释放/销售确认
 - 模拟支付、模拟退款、重复回调幂等
 - 统一错误响应、请求 ID、Alembic 迁移、独立测试数据库
@@ -132,6 +133,9 @@ docker compose exec api python scripts/grant_admin.py user@example.com
 - 多 SKU 下单回滚：`tests/test_checkout_api.py::test_create_order_with_multiple_skus_rolls_back_all_reservations`
 - 管理员退款：`tests/test_payments_api.py::test_admin_can_refund_paid_order`
 - 退款幂等：`tests/test_payments_api.py::test_refund_is_idempotent`
+- 超时取消：`tests/test_concurrency.py::test_timeout_cancels_expired_order_and_releases_inventory`
+- 超时不取消已支付订单：`tests/test_concurrency.py::test_timeout_does_not_cancel_paid_order`
+- 超时与支付并发：`tests/test_concurrency.py::test_timeout_and_payment_success_only_one_wins`
 
 ## 目录结构
 
