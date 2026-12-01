@@ -78,6 +78,21 @@ def simulate(client, headers, payment_id, result):
     )
 
 
+def refund(client, headers, payment_id):
+    return client.post(
+        f"/api/v1/admin/payments/{payment_id}/refund",
+        headers=headers,
+    )
+
+
+def place_paid_order(client, admin_headers, user_headers):
+    order = place_order(client, admin_headers, user_headers)
+    payment = create_payment(client, user_headers, order["id"]).json()
+    response = simulate(client, user_headers, payment["id"], "SUCCESS")
+    assert response.status_code == 200
+    return order, payment
+
+
 def register_other_user(client):
     response = client.post(
         "/api/v1/auth/register",
@@ -303,3 +318,127 @@ def test_fulfill_requires_admin(
 
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "ADMIN_REQUIRED"
+
+
+def test_admin_can_refund_paid_order(client, admin_headers, user_headers):
+    order, payment = place_paid_order(
+        client, admin_headers, user_headers
+    )
+
+    response = refund(client, admin_headers, payment["id"])
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "REFUNDED"
+    assert body["amount"] == "20.00"
+
+    response = client.get(
+        f"/api/v1/orders/{order['id']}",
+        headers=user_headers,
+    )
+    order_body = response.json()
+    assert order_body["status"] == "REFUNDED"
+    refund_events = [
+        event
+        for event in order_body["events"]
+        if event["to_status"] == "REFUNDED"
+    ]
+    assert len(refund_events) == 1
+    assert refund_events[0]["from_status"] == "PAID"
+    assert refund_events[0]["actor_user_id"] is not None
+
+    response = client.get(
+        "/api/v1/admin/inventory",
+        headers=admin_headers,
+    )
+    inventory = response.json()["items"][0]
+    assert inventory["on_hand"] == 3
+    assert inventory["reserved"] == 0
+
+
+def test_refund_is_idempotent(client, admin_headers, user_headers):
+    order, payment = place_paid_order(
+        client, admin_headers, user_headers
+    )
+
+    first = refund(client, admin_headers, payment["id"])
+    assert first.status_code == 200
+
+    second = refund(client, admin_headers, payment["id"])
+    assert second.status_code == 200
+    assert second.json()["id"] == payment["id"]
+    assert second.json()["status"] == "REFUNDED"
+
+    response = client.get(
+        f"/api/v1/orders/{order['id']}",
+        headers=user_headers,
+    )
+    refund_events = [
+        event
+        for event in response.json()["events"]
+        if event["to_status"] == "REFUNDED"
+    ]
+    assert len(refund_events) == 1
+
+
+def test_refund_requires_admin(client, admin_headers, user_headers):
+    _, payment = place_paid_order(
+        client, admin_headers, user_headers
+    )
+
+    response = refund(client, user_headers, payment["id"])
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "ADMIN_REQUIRED"
+
+
+def test_refund_rejects_pending_payment(
+    client, admin_headers, user_headers
+):
+    order = place_order(client, admin_headers, user_headers)
+    payment = create_payment(
+        client, user_headers, order["id"]
+    ).json()
+
+    response = refund(client, admin_headers, payment["id"])
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "PAYMENT_NOT_REFUNDABLE"
+
+    response = client.get(
+        f"/api/v1/orders/{order['id']}",
+        headers=user_headers,
+    )
+    assert response.json()["status"] == "PENDING_PAYMENT"
+
+
+def test_refunded_payment_cannot_be_simulated(
+    client, admin_headers, user_headers
+):
+    order, payment = place_paid_order(
+        client, admin_headers, user_headers
+    )
+    assert refund(
+        client, admin_headers, payment["id"]
+    ).status_code == 200
+
+    response = simulate(
+        client, user_headers, payment["id"], "FAILURE"
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "PAYMENT_ALREADY_REFUNDED"
+
+    response = client.get(
+        f"/api/v1/orders/{order['id']}",
+        headers=user_headers,
+    )
+    body = response.json()
+    assert body["status"] == "REFUNDED"
+    assert len(
+        [
+            event
+            for event in body["events"]
+            if event["to_status"] == "REFUNDED"
+        ]
+    ) == 1

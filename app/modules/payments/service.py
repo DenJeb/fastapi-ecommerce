@@ -12,6 +12,10 @@ import app.modules.payments.models as payment_models
 import app.modules.payments.repository
 import app.modules.payments.schemas as payment_schemas
 
+REFUNDABLE_ORDER_STATUSES = {
+    order_models.OrderStatus.PAID,
+}
+
 
 class PaymentService:
     def __init__(self, session: sqlalchemy.ext.asyncio.AsyncSession):
@@ -93,6 +97,12 @@ class PaymentService:
                 "支付记录不存在。"
             )
 
+        if payment.status == payment_models.PaymentStatus.REFUNDED:
+            raise app.core.exceptions.ConflictException(
+                message="支付已退款，不能重复处理。",
+                code="PAYMENT_ALREADY_REFUNDED",
+            )
+
         if payment.status == payment_models.PaymentStatus.SUCCEEDED:
             if result == payment_schemas.PaymentResult.SUCCESS:
                 return payment
@@ -152,6 +162,53 @@ class PaymentService:
             )
         )
         payment.status = payment_models.PaymentStatus.SUCCEEDED
+
+        await self.session.commit()
+        return payment
+
+    async def refund_payment(
+        self,
+        payment_id: int,
+        actor_user_id: int | None = None,
+    ) -> payment_models.Payment:
+        payment = await self.repository.get_by_id_for_update(payment_id)
+        if payment is None:
+            raise app.core.exceptions.ResourceNotFoundException(
+                "支付记录不存在。"
+            )
+
+        if payment.status == payment_models.PaymentStatus.REFUNDED:
+            return payment
+
+        if payment.status != payment_models.PaymentStatus.SUCCEEDED:
+            raise app.core.exceptions.ConflictException(
+                message="支付未成功，不能退款。",
+                code="PAYMENT_NOT_REFUNDABLE",
+            )
+
+        order = await self.order_repository.get_by_id_for_update(payment.order_id)
+        if order is None:
+            raise app.core.exceptions.ResourceNotFoundException(
+                "订单不存在。"
+            )
+
+        if order.status not in REFUNDABLE_ORDER_STATUSES:
+            raise app.core.exceptions.ConflictException(
+                message="只有已支付的订单可以退款。",
+                code="ORDER_NOT_REFUNDABLE",
+            )
+
+        from_status = order.status
+        payment.status = payment_models.PaymentStatus.REFUNDED
+        order.status = order_models.OrderStatus.REFUNDED
+        order.events.append(
+            order_models.OrderEvent(
+                from_status=from_status,
+                to_status=order_models.OrderStatus.REFUNDED,
+                actor_user_id=actor_user_id,
+                reason="管理员退款",
+            )
+        )
 
         await self.session.commit()
         return payment

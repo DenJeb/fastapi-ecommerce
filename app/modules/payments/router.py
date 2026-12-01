@@ -60,3 +60,23 @@ async def simulate_payment_result(
         payment_id,
         payload.result,
     )
+
+
+@router.post(
+    "/admin/payments/{payment_id}/refund",
+    response_model=payment_schemas.PaymentResponse,
+    tags=["管理端支付"],
+)
+async def refund_payment(
+    payment_id: int,
+    current_user: auth_models.User = fastapi.Depends(
+        app.modules.auth.dependencies.require_admin
+    ),
+    db_session: sqlalchemy.ext.asyncio.AsyncSession = fastapi.Depends(
+        app.db.dependencies.get_db_session
+    ),
+) -> payment_models.Payment:
+    service = app.modules.payments.service.PaymentService(db_session)
+    return await service.refund_payment(
+        payment_id, actor_user_id=current_user.id
+    )

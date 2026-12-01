@@ -7,8 +7,9 @@
 - JWT 注册/登录、当前用户、管理员角色
 - 分类、商品、SKU 的公开查询与管理接口
 - 购物车、结算预览、下单事务、订单快照与订单事件
+- 用户订单查询/取消、管理员订单查询与发货
 - 库存调整、库存流水、预留/释放/销售确认
-- 模拟支付、重复回调幂等
+- 模拟支付、模拟退款、重复回调幂等
 - 统一错误响应、请求 ID、Alembic 迁移、独立测试数据库
 
 ## 技术栈
@@ -101,11 +102,11 @@ docker compose exec api python scripts/grant_admin.py user@example.com
 | 商品 | `GET /api/v1/products`、`GET /api/v1/products/{id}`；`POST/PATCH /api/v1/admin/products` |
 | SKU | `POST /api/v1/admin/products/{id}/variants`、`PATCH /api/v1/admin/variants/{id}` |
 | 购物车 | `GET /api/v1/cart`、`POST/PATCH/DELETE /api/v1/cart/items` |
-| 结算/订单 | `POST /api/v1/checkout/preview`、`POST /api/v1/checkout/orders` |
+| 结算/订单 | `POST /api/v1/checkout/preview`、`POST /api/v1/checkout/orders`（支持 `Idempotency-Key`） |
 | 订单查询 | `GET /api/v1/orders`、`GET /api/v1/orders/{id}`、`POST /api/v1/orders/{id}/cancel` |
-| 管理员订单 | `GET /api/v1/admin/orders`、`GET /api/v1/admin/orders/{id}` |
+| 管理员订单 | `GET /api/v1/admin/orders`、`GET /api/v1/admin/orders/{id}`、`POST /api/v1/admin/orders/{id}/fulfill` |
 | 库存 | `GET /api/v1/admin/inventory`、`POST /api/v1/admin/variants/{id}/inventory-adjustments`、`GET /api/v1/admin/inventory-movements` |
-| 支付 | `POST /api/v1/orders/{id}/payments`、`POST /api/v1/payments/{id}/simulate-result` |
+| 支付 | `POST /api/v1/orders/{id}/payments`、`POST /api/v1/payments/{id}/simulate-result`、`POST /api/v1/admin/payments/{id}/refund` |
 | 健康检查 | `GET /api/v1/health` |
 
 ## 测试
@@ -124,6 +125,13 @@ docker compose exec api python scripts/grant_admin.py user@example.com
 - 下单幂等：`tests/test_checkout_api.py::test_create_order_is_idempotent`
 - 下单并发幂等：`tests/test_concurrency.py::test_create_order_with_same_key_is_atomic_under_concurrency`
 - 支付重复回调：`tests/test_payments_api.py::test_payment_success_is_idempotent`
+- 支付并发状态刷新：`tests/test_concurrency.py::test_order_lock_refreshes_status_after_concurrent_cancel`
+- 已取消订单不可支付：`tests/test_concurrency.py::test_cancelled_order_cannot_be_paid_when_items_have_no_variant`
+- 公开目录可见性：`tests/test_products_api.py::test_public_products_require_at_least_one_active_variant`
+- DEBUG 错误响应：`tests/test_main.py::test_application_never_enables_fastapi_debug`
+- 多 SKU 下单回滚：`tests/test_checkout_api.py::test_create_order_with_multiple_skus_rolls_back_all_reservations`
+- 管理员退款：`tests/test_payments_api.py::test_admin_can_refund_paid_order`
+- 退款幂等：`tests/test_payments_api.py::test_refund_is_idempotent`
 
 ## 目录结构
 
@@ -141,7 +149,8 @@ app/
     ├── inventory/
     ├── checkout/
     ├── orders/
-    └── payments/
+    ├── payments/
+    └── health/
 migrations/              # Alembic
 tests/                   # pytest + 独立测试库
 scripts/                 # seed_roles、grant_admin
