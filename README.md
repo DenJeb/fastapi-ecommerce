@@ -1,6 +1,6 @@
 # Saleor FastAPI Backend
 
-一个学习导向的电商后端，使用 FastAPI + MySQL 实现模块化单体。
+一个的电商后端，使用 FastAPI + MySQL 实现模块化单体。
 
 ## 功能
 
@@ -8,7 +8,7 @@
 - 分类、商品、SKU 的公开查询与管理接口
 - 购物车、结算预览、下单事务、订单快照与订单事件
 - 用户订单查询/取消、管理员订单查询与发货
-- 订单超时取消：默认 30 分钟未支付自动取消并释放库存，每 60 秒扫描；可用 `ORDER_PAYMENT_TIMEOUT_MINUTES`、`ORDER_TIMEOUT_SWEEP_SECONDS` 调整
+- 订单超时取消：默认 30 分钟未支付自动取消并释放库存，每 60 秒扫描；可用 `ORDER_PAYMENT_TIMEOUT_MINUTES`、`ORDER_TIMEOUT_SWEEP_SECONDS` 调整；超时为清理阈值，扫描取消前完成支付仍有效
 - 库存调整、库存流水、预留/释放/销售确认
 - 模拟支付、模拟退款、重复回调幂等
 - 统一错误响应、请求 ID、Alembic 迁移、独立测试数据库

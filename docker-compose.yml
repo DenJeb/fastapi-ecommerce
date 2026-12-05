@@ -32,6 +32,8 @@ services:
     environment:
       ENVIRONMENT: development
       DEBUG: "false"
+      ORDER_PAYMENT_TIMEOUT_MINUTES: "${ORDER_PAYMENT_TIMEOUT_MINUTES:-30}"
+      ORDER_TIMEOUT_SWEEP_SECONDS: "${ORDER_TIMEOUT_SWEEP_SECONDS:-60}"
       DB_HOST: db
       DB_PORT: "3306"
       DB_USER: root
