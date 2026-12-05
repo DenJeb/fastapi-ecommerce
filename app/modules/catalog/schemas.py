@@ -50,7 +50,7 @@ class UpdateCategoryRequest(pydantic.BaseModel):
     @pydantic.model_validator(mode="after")
     def require_at_least_one_field(self):
         if not self.model_fields_set:
-            raise ValueError("At least one field must be provided.")
+            raise ValueError("至少需要提供一个字段。")
         return self
 
 
@@ -127,7 +127,7 @@ class UpdateProductRequest(pydantic.BaseModel):
     @pydantic.model_validator(mode="after")
     def require_at_least_one_field(self):
         if not self.model_fields_set:
-            raise ValueError("At least one field must be provided.")
+            raise ValueError("至少需要提供一个字段。")
         return self
 
 
@@ -174,5 +174,5 @@ class UpdateVariantRequest(pydantic.BaseModel):
     @pydantic.model_validator(mode="after")
     def require_at_least_one_field(self):
         if not self.model_fields_set:
-            raise ValueError("At least one field must be provided.")
+            raise ValueError("至少需要提供一个字段。")
         return self

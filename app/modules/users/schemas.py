@@ -13,5 +13,5 @@ class UpdateUserRequest(pydantic.BaseModel):
     @pydantic.model_validator(mode="after")
     def require_at_least_one_field(self):
         if self.email is None and self.username is None:
-            raise ValueError("At least one field must be provided.")
+            raise ValueError("至少需要提供一个字段。")
         return self

@@ -14,6 +14,7 @@ router = fastapi.APIRouter(prefix="/auth", tags=["认证"])
     "/register",
     response_model=auth_schemas.UserResponse,
     status_code=starlette.status.HTTP_201_CREATED,
+    summary="用户注册",
 )
 async def register(
     payload: auth_schemas.RegisterRequest,
@@ -28,6 +29,7 @@ async def register(
 @router.post(
     "/login",
     response_model=auth_schemas.TokenResponse,
+    summary="用户登录",
 )
 async def login(
     payload: auth_schemas.LoginRequest,

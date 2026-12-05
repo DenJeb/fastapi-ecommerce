@@ -25,7 +25,7 @@ class InventoryAdjustmentRequest(pydantic.BaseModel):
     @classmethod
     def quantity_delta_must_not_be_zero(cls, value: int) -> int:
         if value == 0:
-            raise ValueError("quantity_delta cannot be zero.")
+            raise ValueError("库存调整数量不能为 0。")
         return value
 
 

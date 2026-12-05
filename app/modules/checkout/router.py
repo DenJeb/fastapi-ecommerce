@@ -15,6 +15,7 @@ router = fastapi.APIRouter(prefix="/checkout", tags=["结算"])
 @router.post(
     "/preview",
     response_model=checkout_schemas.CheckoutPreviewResponse,
+    summary="结算预览",
 )
 async def preview_checkout(
     current_user: auth_models.User = fastapi.Depends(
@@ -32,6 +33,7 @@ async def preview_checkout(
     "/orders",
     response_model=order_schemas.OrderResponse,
     status_code=201,
+    summary="创建订单",
 )
 async def create_order(
     response: fastapi.Response,

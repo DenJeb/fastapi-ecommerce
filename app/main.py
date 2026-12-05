@@ -57,7 +57,7 @@ def create_application() -> fastapi.FastAPI:
         prefix=app.core.config.settings.api_v1_prefix,
     )
 
-    @application.get("/")
+    @application.get("/", summary="根路径")
     async def root():
         logger.info("Root endpoint accessed")
 

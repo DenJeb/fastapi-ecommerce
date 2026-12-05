@@ -18,7 +18,7 @@ class LoginRequest(pydantic.BaseModel):
     identifier: str = pydantic.Field(
         min_length=1,
         max_length=255,
-        description="Email or username",
+        description="邮箱或用户名",
     )
     password: str = pydantic.Field(
         min_length=1,

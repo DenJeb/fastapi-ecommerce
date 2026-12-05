@@ -14,6 +14,7 @@ router = fastapi.APIRouter()
     "/categories",
     response_model=list[catalog_schemas.CategoryResponse],
     tags=["分类"],
+    summary="获取分类列表",
 )
 async def list_categories(
     db_session: sqlalchemy.ext.asyncio.AsyncSession = fastapi.Depends(
@@ -30,6 +31,7 @@ async def list_categories(
     status_code=201,
     tags=["管理端分类"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
+    summary="创建分类",
 )
 async def create_category(
     payload: catalog_schemas.CreateCategoryRequest,
@@ -45,7 +47,8 @@ async def create_category(
     "/admin/categories/{category_id}",
     response_model=catalog_schemas.CategoryResponse,
     tags=["管理端分类"],
-    dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)]
+    dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
+    summary="修改分类",
 )
 async def update_category(
     category_id: int,
@@ -62,6 +65,7 @@ async def update_category(
     "/products",
     response_model=catalog_schemas.ProductListResponse,
     tags=["商品"],
+    summary="获取商品列表",
 )
 async def list_products(
     page: int = fastapi.Query(default=1, ge=1),
@@ -88,6 +92,7 @@ async def list_products(
     "/products/{product_id}",
     response_model=catalog_schemas.ProductResponse,
     tags=["商品"],
+    summary="获取商品详情",
 )
 async def get_product(
     product_id: int,
@@ -105,6 +110,7 @@ async def get_product(
     status_code=201,
     tags=["管理端商品"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
+    summary="创建商品",
 )
 async def create_product(
     payload: catalog_schemas.CreateProductRequest,
@@ -121,6 +127,7 @@ async def create_product(
     response_model=catalog_schemas.ProductResponse,
     tags=["管理端商品"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
+    summary="修改商品",
 )
 async def update_product(
     product_id: int,
@@ -139,6 +146,7 @@ async def update_product(
     status_code=201,
     tags=["管理端商品"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
+    summary="创建 SKU",
 )
 async def create_variant(
     product_id: int,
@@ -156,6 +164,7 @@ async def create_variant(
     response_model=catalog_schemas.VariantResponse,
     tags=["管理端商品"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
+    summary="修改 SKU",
 )
 async def update_variant(
     variant_id: int,

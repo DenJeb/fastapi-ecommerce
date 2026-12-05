@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 router = fastapi.APIRouter()
 
 
-@router.get("/health", tags=["健康检查"])
+@router.get("/health", tags=["健康检查"], summary="健康检查")
 async def health_check(
     db_session: sqlalchemy.ext.asyncio.AsyncSession = fastapi.Depends(
         app.db.dependencies.get_db_session

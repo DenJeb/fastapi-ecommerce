@@ -16,6 +16,7 @@ router = fastapi.APIRouter(tags=["支付"])
     "/orders/{order_id}/payments",
     response_model=payment_schemas.PaymentResponse,
     status_code=201,
+    summary="创建模拟支付",
 )
 async def create_payment(
     order_id: int,
@@ -39,6 +40,7 @@ async def create_payment(
 @router.post(
     "/payments/{payment_id}/simulate-result",
     response_model=payment_schemas.PaymentResponse,
+    summary="模拟支付结果",
 )
 async def simulate_payment_result(
     payment_id: int,
@@ -66,6 +68,7 @@ async def simulate_payment_result(
     "/admin/payments/{payment_id}/refund",
     response_model=payment_schemas.PaymentResponse,
     tags=["管理端支付"],
+    summary="管理员退款",
 )
 async def refund_payment(
     payment_id: int,

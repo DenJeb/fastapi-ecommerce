@@ -14,6 +14,7 @@ router = fastapi.APIRouter(tags=["订单"])
 @router.get(
     "/orders",
     response_model=order_schemas.OrderListResponse,
+    summary="获取我的订单列表",
 )
 async def list_my_orders(
     page: int = fastapi.Query(default=1, ge=1),
@@ -41,6 +42,7 @@ async def list_my_orders(
 @router.get(
     "/orders/{order_id}",
     response_model=order_schemas.OrderDetailResponse,
+    summary="获取我的订单详情",
 )
 async def get_my_order(
     order_id: int,
@@ -58,6 +60,7 @@ async def get_my_order(
 @router.post(
     "/orders/{order_id}/cancel",
     response_model=order_schemas.OrderDetailResponse,
+    summary="取消订单",
 )
 async def cancel_my_order(
     order_id: int,
@@ -77,6 +80,7 @@ async def cancel_my_order(
     response_model=order_schemas.OrderListResponse,
     tags=["管理端订单"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
+    summary="获取全部订单",
 )
 async def list_all_orders(
     page: int = fastapi.Query(default=1, ge=1),
@@ -104,6 +108,7 @@ async def list_all_orders(
     response_model=order_schemas.OrderDetailResponse,
     tags=["管理端订单"],
     dependencies=[fastapi.Depends(app.modules.auth.dependencies.require_admin)],
+    summary="获取订单详情",
 )
 async def get_order_as_admin(
     order_id: int,
@@ -119,6 +124,7 @@ async def get_order_as_admin(
     "/admin/orders/{order_id}/fulfill",
     response_model=order_schemas.OrderDetailResponse,
     tags=["管理端订单"],
+    summary="订单发货",
 )
 async def fulfill_order(
     order_id: int,

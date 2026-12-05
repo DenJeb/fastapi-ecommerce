@@ -11,7 +11,7 @@ import app.modules.users.service
 router = fastapi.APIRouter(prefix="/users", tags=["用户"])
 
 
-@router.get("/me", response_model=auth_schemas.UserResponse)
+@router.get("/me", response_model=auth_schemas.UserResponse, summary="获取当前用户")
 async def get_me(
     current_user: auth_models.User = fastapi.Depends(
         app.modules.auth.dependencies.get_current_user
@@ -20,7 +20,7 @@ async def get_me(
     return current_user
 
 
-@router.patch("/me", response_model=auth_schemas.UserResponse)
+@router.patch("/me", response_model=auth_schemas.UserResponse, summary="修改当前用户资料")
 async def update_me(
     payload: user_schemas.UpdateUserRequest,
     current_user: auth_models.User = fastapi.Depends(
